@@ -1,0 +1,45 @@
+name: generate-build-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Copier (the REAL engine — the in-app sandbox runs the same template)
+        run: pip install copier
+
+      - name: Generate from the reference design
+        run: copier copy --trust --defaults --data-file reference/answers.yml . generated
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build the generated project
+        working-directory: generated
+        run: dotnet build -c Release
+
+      - name: Boot + smoke-test the served design
+        working-directory: generated
+        run: |
+          PORT=3000 dotnet run -c Release --no-build &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/healthz && break; sleep 1; done
+          # The petstore reference: list route is bearer-gated (presence).
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/v1/users)
+          test "$STATUS" = "401"
+          BODY=$(curl -fsS -H 'Authorization: Bearer smoke' 'http://localhost:3000/api/v1/users?limit=2')
+          echo "$BODY" | grep -q 'admin@example.com'
+          # POST overrides auth to none and echoes the body.
+          CREATED=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"email":"new@example.com"}' http://localhost:3000/api/v1/users)
+          echo "$CREATED" | grep -q 'new@example.com'
+          kill $SERVER_PID

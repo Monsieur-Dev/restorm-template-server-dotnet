@@ -1,0 +1,6 @@
+{
+  "name": "ASP.NET Core minimal API server",
+  "type": "server",
+  "language": "C#",
+  "contextVersions": [1]
+}
