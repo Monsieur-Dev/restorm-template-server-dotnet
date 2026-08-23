@@ -8,12 +8,13 @@ public static class Data
     public static readonly Dictionary<string, List<Dictionary<string, object?>>> Rows = new()
     {
 {% for model in ctx.models %}
+{% set props = model.allProperties if model.allProperties is defined else model.properties %}
         ["{{ model.name }}"] = new()
         {
 {% for example in model.examples %}
             new Dictionary<string, object?>
             {
-{% for p in model.properties %}
+{% for p in props %}
                 ["{{ p.name }}"] = {% if p.name in example['values'] %}{{ example['values'][p.name] | tojson }}{% elif 'enum' in p %}{{ (ctx.enums | selectattr('name', 'equalto', p.enum) | first)['values'][0] | tojson }}{% elif p.type == 'integer' or p.type == 'number' %}{{ loop.index }}{% elif p.type == 'boolean' %}true{% elif p.type == 'array' %}new object?[] { }{% elif p.type == 'map' %}new Dictionary<string, object?>(){% else %}"{{ p.name }}-0"{% endif %},
 {% endfor %}
             },
@@ -21,7 +22,7 @@ public static class Data
 {% for i in range(1, 3) %}
             new Dictionary<string, object?>
             {
-{% for p in model.properties %}
+{% for p in props %}
                 ["{{ p.name }}"] = {% if 'enum' in p %}{{ (ctx.enums | selectattr('name', 'equalto', p.enum) | first)['values'][0] | tojson }}{% elif p.type == 'integer' or p.type == 'number' %}{{ i * 100 + loop.index }}{% elif p.type == 'boolean' %}false{% elif p.type == 'array' %}new object?[] { }{% elif p.type == 'map' %}new Dictionary<string, object?>(){% else %}"{{ p.name }}-{{ i }}"{% endif %},
 {% endfor %}
             },

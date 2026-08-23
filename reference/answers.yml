@@ -68,6 +68,47 @@ ctx:
     timestamps: true
     softDelete: true
     volumetry: tenThousands
+    allProperties:
+    - name: id
+      type: string
+      required: false
+      format: uuid
+      readOnly: true
+      description: Server-minted identifier.
+      unique: true
+      immutable: true
+    - name: email
+      type: string
+      required: true
+      format: email
+      description: Sign-in address.
+      example: ada@example.com
+      unique: true
+      searchable: true
+      pii: true
+      constraints:
+        maxLength: 254
+        pattern: ^[^@]+@[^@]+$
+    - name: password
+      type: string
+      required: true
+      writeOnly: true
+      pii: true
+      constraints:
+        minLength: 12
+    - name: status
+      type: string
+      required: false
+      nullable: true
+      default: active
+      enum: UserStatus
+    - name: nicknames
+      type: array
+      required: false
+      arrayOf: string
+    - name: settings
+      type: map
+      required: false
   - name: AdminUser
     properties:
     - name: scope
@@ -76,6 +117,50 @@ ctx:
     examples: []
     description: A user with elevated rights.
     inherits: User
+    allProperties:
+    - name: id
+      type: string
+      required: false
+      format: uuid
+      readOnly: true
+      description: Server-minted identifier.
+      unique: true
+      immutable: true
+    - name: email
+      type: string
+      required: true
+      format: email
+      description: Sign-in address.
+      example: ada@example.com
+      unique: true
+      searchable: true
+      pii: true
+      constraints:
+        maxLength: 254
+        pattern: ^[^@]+@[^@]+$
+    - name: password
+      type: string
+      required: true
+      writeOnly: true
+      pii: true
+      constraints:
+        minLength: 12
+    - name: status
+      type: string
+      required: false
+      nullable: true
+      default: active
+      enum: UserStatus
+    - name: nicknames
+      type: array
+      required: false
+      arrayOf: string
+    - name: settings
+      type: map
+      required: false
+    - name: scope
+      type: string
+      required: true
   - name: Order
     properties:
     - name: id
@@ -102,6 +187,25 @@ ctx:
       strategy: autoIncrement
     timestamps: true
     volumetry: millions
+    allProperties:
+    - name: id
+      type: integer
+      required: false
+      format: int64
+      readOnly: true
+    - name: customer
+      type: User
+      required: true
+      references:
+        model: User
+        onDelete: restrict
+    - name: lines
+      type: array
+      required: true
+      references:
+        model: User
+        onDelete: cascade
+        array: true
   groups:
   - name: Users
     headers:

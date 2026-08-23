@@ -20,6 +20,9 @@ jobs:
       - name: Generate from the reference design
         run: copier copy --trust --defaults --data-file reference/answers.yml . generated
 
+      - name: Inherited fields land in the seed (AdminUser inherits User)
+        run: grep -A15 '"AdminUser"' generated/Data.cs | grep -q '"email"'
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
